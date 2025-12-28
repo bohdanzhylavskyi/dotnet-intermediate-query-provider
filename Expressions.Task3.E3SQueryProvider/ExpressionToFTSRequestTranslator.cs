@@ -41,15 +41,11 @@ namespace Expressions.Task3.E3SQueryProvider
             switch (node.NodeType)
             {
                 case ExpressionType.Equal:
-                    if (node.Left.NodeType != ExpressionType.MemberAccess)
-                        throw new NotSupportedException($"Left operand should be property or field: {node.NodeType}");
+                    ProcessBinaryExpressionOperands(node, out var memberNode, out var constantNode);
 
-                    if (node.Right.NodeType != ExpressionType.Constant)
-                        throw new NotSupportedException($"Right operand should be constant: {node.NodeType}");
-
-                    Visit(node.Left);
+                    Visit(memberNode);
                     _resultStringBuilder.Append("(");
-                    Visit(node.Right);
+                    Visit(constantNode);
                     _resultStringBuilder.Append(")");
                     break;
 
@@ -75,5 +71,32 @@ namespace Expressions.Task3.E3SQueryProvider
         }
 
         #endregion
+
+        private void ProcessBinaryExpressionOperands(BinaryExpression node, out MemberExpression member, out ConstantExpression constant)
+        {
+            member = null;
+            constant = null;
+
+            if (node.Left is MemberExpression leftMember &&
+                node.Right is ConstantExpression rightConstant)
+            {
+                member = leftMember;
+                constant = rightConstant;
+                return;
+            }
+
+            if (node.Left is ConstantExpression leftConstant &&
+                node.Right is MemberExpression rightMember)
+            {
+                member = rightMember;
+                constant = leftConstant;
+                return;
+            }
+
+            throw new InvalidOperationException(
+                $"Expected a binary expression with one MemberExpression and one ConstantExpression, " +
+                $"but got Left={node.Left.NodeType}, Operator={node.NodeType}, Right={node.Right.NodeType}."
+            );
+        }
     }
 }
