@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Expressions;
 using System.Text;
@@ -34,42 +35,20 @@ namespace Expressions.Task3.E3SQueryProvider
                 return node;
             }
 
-            if (node.Method.Name == "Equals")
+            var stringMethods = new Dictionary<string, (string prefix, string suffix)>
+            {
+                { "Equals", ("(", ")") },
+                { "StartsWith", ("(", "*)") },
+                { "EndsWith", ("(*", ")") },
+                { "Contains", ("(*", "*)") }
+            };
+
+            if (stringMethods.TryGetValue(node.Method.Name, out var pattern))
             {
                 Visit(node.Object);
-                _resultStringBuilder.Append("(");
+                _resultStringBuilder.Append(pattern.prefix);
                 Visit(node.Arguments[0]);
-                _resultStringBuilder.Append(")");
-
-                return node;
-            }
-
-            if (node.Method.Name == "StartsWith")
-            {
-                Visit(node.Object);
-                _resultStringBuilder.Append("(");
-                Visit(node.Arguments[0]);
-                _resultStringBuilder.Append("*)");
-
-                return node;
-            }
-
-            if (node.Method.Name == "EndsWith")
-            {
-                Visit(node.Object);
-                _resultStringBuilder.Append("(*");
-                Visit(node.Arguments[0]);
-                _resultStringBuilder.Append(")");
-
-                return node;
-            }
-
-            if (node.Method.Name == "Contains")
-            {
-                Visit(node.Object);
-                _resultStringBuilder.Append("(*");
-                Visit(node.Arguments[0]);
-                _resultStringBuilder.Append("*)");
+                _resultStringBuilder.Append(pattern.suffix);
 
                 return node;
             }
